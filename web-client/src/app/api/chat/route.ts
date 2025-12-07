@@ -231,25 +231,52 @@ export async function POST(request: NextRequest) {
                     let toolArgs = block.input as Record<string, unknown>;
 
                     // Auto-inject image_base64 for vision tools if not provided
-                    if (
-                      visionTools.includes(block.name) &&
-                      imageBase64 &&
-                      !toolArgs.image_base64
-                    ) {
-                      toolArgs = { ...toolArgs, image_base64: imageBase64 };
-                      console.log(
-                        `Auto-injected image_base64 for tool: ${block.name}`
-                      );
+                    if (visionTools.includes(block.name) && !toolArgs.image_base64) {
+                      if (imageBase64) {
+                        toolArgs = { ...toolArgs, image_base64: imageBase64 };
+                        console.log(
+                          `Auto-injected image_base64 for tool: ${block.name}`
+                        );
+                      } else {
+                        // No image available - return error immediately
+                        console.log(
+                          `Vision tool ${block.name} called without image`
+                        );
+                        sendEvent("tool_execution_complete", {
+                          tool_name: block.name,
+                          tool_id: block.id,
+                          success: false,
+                          result:
+                            "Error: No camera image available. The user needs to have their camera active and an image captured for vision tools to work.",
+                        });
+                        toolResults.push({
+                          type: "tool_result" as const,
+                          tool_use_id: block.id,
+                          content:
+                            "Error: No camera image available. Please let the user know they need to have their camera active for you to analyze what they see.",
+                        });
+                        continue;
+                      }
                     }
 
                     console.log(
                       `Calling MCP tool: ${block.name} with args:`,
                       Object.keys(toolArgs)
                     );
-                    const toolResult = await mcpClient.callTool(
+
+                    // Add timeout to prevent hanging if MCP server is unresponsive
+                    const TOOL_TIMEOUT_MS = 30000; // 30 seconds
+                    const toolResultPromise = mcpClient.callTool(
                       block.name,
                       toolArgs
                     );
+                    const timeoutPromise = new Promise<never>((_, reject) =>
+                      setTimeout(
+                        () => reject(new Error(`Tool ${block.name} timed out after ${TOOL_TIMEOUT_MS / 1000}s. Is the MCP server running?`)),
+                        TOOL_TIMEOUT_MS
+                      )
+                    );
+                    const toolResult = await Promise.race([toolResultPromise, timeoutPromise]);
 
                     sendEvent("tool_execution_complete", {
                       tool_name: block.name,
