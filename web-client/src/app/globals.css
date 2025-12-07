@@ -1,6 +1,3 @@
-/* Import JetBrains Mono from Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
-
 @import "tailwindcss";
 
 @theme {
@@ -26,119 +23,130 @@
   --color-text-muted: #555566;
 }
 
+@layer base {
+  /* Import JetBrains Mono from Google Fonts */
+  @font-face {
+    font-family: "JetBrains Mono";
+    src: url("https://fonts.gstatic.com/s/jetbrainsmono/v18/tDbY2o-flEEny0FZhsfKu5WU4zr3E_BX0PnT8RD8yKxjPVmUsaaDhw.woff2") format("woff2");
+    font-weight: 300 700;
+    font-style: normal;
+    font-display: swap;
+  }
 
-body {
-  background: var(--color-surface-dark);
-  color: var(--color-text-primary);
-  font-family: var(--font-sans);
+  body {
+    background: var(--color-surface-dark);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--color-surface-dark);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-surface-border);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-hud-cyan);
+  }
 }
 
-/* Scanline effect for HUD aesthetic */
-.scanlines::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 2px,
-    rgba(0, 255, 255, 0.03) 2px,
-    rgba(0, 255, 255, 0.03) 4px
-  );
-  pointer-events: none;
-  z-index: 100;
+@layer components {
+  /* Scanline effect for HUD aesthetic */
+  .scanlines::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 255, 255, 0.03) 2px,
+      rgba(0, 255, 255, 0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Glowing border effect */
+  .glow-border {
+    box-shadow: 
+      0 0 1px var(--color-hud-cyan),
+      0 0 2px var(--color-hud-cyan),
+      inset 0 0 1px rgba(0, 255, 255, 0.1);
+  }
+
+  .glow-border-green {
+    box-shadow: 
+      0 0 1px var(--color-hud-green),
+      0 0 2px var(--color-hud-green),
+      inset 0 0 1px rgba(57, 255, 20, 0.1);
+  }
+
+  /* Detection box animation */
+  .detection-box {
+    animation: pulse-border 2s ease-in-out infinite;
+  }
+
+  /* Corner brackets for HUD elements */
+  .hud-corners {
+    position: relative;
+  }
+
+  .hud-corners::before,
+  .hud-corners::after {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-color: var(--color-hud-cyan);
+    border-style: solid;
+  }
+
+  .hud-corners::before {
+    top: 0;
+    left: 0;
+    border-width: 2px 0 0 2px;
+  }
+
+  .hud-corners::after {
+    bottom: 0;
+    right: 0;
+    border-width: 0 2px 2px 0;
+  }
+
+  /* Fade in animation */
+  .animate-fade-in {
+    animation: fade-in 0.3s ease-out;
+  }
+
+  /* Typing indicator */
+  .cursor-blink::after {
+    content: "▊";
+    animation: blink 1s step-end infinite;
+    color: var(--color-hud-cyan);
+  }
 }
 
-/* Glowing border effect */
-.glow-border {
-  box-shadow: 
-    0 0 1px var(--color-hud-cyan),
-    0 0 2px var(--color-hud-cyan),
-    inset 0 0 1px rgba(0, 255, 255, 0.1);
-}
-
-.glow-border-green {
-  box-shadow: 
-    0 0 1px var(--color-hud-green),
-    0 0 2px var(--color-hud-green),
-    inset 0 0 1px rgba(57, 255, 20, 0.1);
-}
-
-/* Detection box animation */
 @keyframes pulse-border {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }
 }
 
-.detection-box {
-  animation: pulse-border 2s ease-in-out infinite;
-}
-
-/* Corner brackets for HUD elements */
-.hud-corners {
-  position: relative;
-}
-
-.hud-corners::before,
-.hud-corners::after {
-  content: "";
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  border-color: var(--color-hud-cyan);
-  border-style: solid;
-}
-
-.hud-corners::before {
-  top: 0;
-  left: 0;
-  border-width: 2px 0 0 2px;
-}
-
-.hud-corners::after {
-  bottom: 0;
-  right: 0;
-  border-width: 0 2px 2px 0;
-}
-
-/* Scrollbar styling */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: var(--color-surface-dark);
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--color-surface-border);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--color-hud-cyan);
-}
-
-/* Fade in animation */
 @keyframes fade-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-.animate-fade-in {
-  animation: fade-in 0.3s ease-out;
-}
-
-/* Typing indicator */
 @keyframes blink {
   0%, 50% { opacity: 1; }
   51%, 100% { opacity: 0; }
 }
-
-.cursor-blink::after {
-  content: "▊";
-  animation: blink 1s step-end infinite;
-  color: var(--color-hud-cyan);
-}
-

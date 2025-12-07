@@ -1,10 +1,15 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 interface StatusBarProps {
   cameraActive: boolean;
   isLoading: boolean;
   currentTool: string | null;
   detectionCount: number;
+  detectionMode: "off" | "live" | "auto";
+  realtimeFps?: number;
+  realtimeLatency?: number;
 }
 
 export function StatusBar({
@@ -12,7 +17,20 @@ export function StatusBar({
   isLoading,
   currentTool,
   detectionCount,
+  detectionMode,
+  realtimeFps = 0,
+  realtimeLatency = 0,
 }: StatusBarProps) {
+  const [time, setTime] = useState<string>("");
+
+  // Update time every second
+  useEffect(() => {
+    const updateTime = () => setTime(new Date().toLocaleTimeString());
+    updateTime();
+    const interval = setInterval(updateTime, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <header className="h-12 bg-surface-mid border-b border-surface-border flex items-center px-4 gap-6">
       {/* Logo */}
@@ -37,8 +55,46 @@ export function StatusBar({
         </span>
       </div>
 
+      {/* Detection Mode Badge */}
+      {cameraActive && detectionMode !== "off" && (
+        <>
+          <div className="h-4 w-px bg-surface-border" />
+          <div
+            className={`px-2 py-0.5 rounded text-xs font-medium ${
+              detectionMode === "live"
+                ? "bg-hud-green/20 text-hud-green border border-hud-green/30"
+                : "bg-hud-amber/20 text-hud-amber border border-hud-amber/30"
+            }`}
+          >
+            {detectionMode === "live" ? "🔴 LIVE" : "🔄 AUTO"}
+          </div>
+        </>
+      )}
+
+      {/* Real-time Stats */}
+      {detectionMode === "live" && (
+        <>
+          <div className="h-4 w-px bg-surface-border" />
+          <div className="flex items-center gap-4 text-xs font-mono">
+            <span className="text-text-muted">
+              FPS: <span className="text-hud-green">{realtimeFps}</span>
+            </span>
+            <span className="text-text-muted">
+              Latency:{" "}
+              <span
+                className={
+                  realtimeLatency > 200 ? "text-hud-red" : "text-hud-cyan"
+                }
+              >
+                {realtimeLatency}ms
+              </span>
+            </span>
+          </div>
+        </>
+      )}
+
       {/* Detection Count */}
-      {cameraActive && (
+      {cameraActive && detectionCount > 0 && (
         <>
           <div className="h-4 w-px bg-surface-border" />
           <div className="flex items-center gap-2">
@@ -78,9 +134,7 @@ export function StatusBar({
       <div className="flex-1" />
 
       {/* Time */}
-      <div className="text-xs font-mono text-text-muted">
-        {new Date().toLocaleTimeString()}
-      </div>
+      <div className="text-xs font-mono text-text-muted">{time}</div>
     </header>
   );
 }

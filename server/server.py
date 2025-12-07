@@ -8,18 +8,32 @@ Real-time object detection and segmentation server using:
 
 To run: uvicorn server:app --host 0.0.0.0 --port 8000
 """
+import base64
+import io
 from contextlib import asynccontextmanager
+from typing import Optional
+
 from fastmcp import FastMCP
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+from PIL import Image
 
 # Initialize FastMCP server
 mcp = FastMCP("HUD Vision Server")
 
 # Import and register all tools
 from tools import register_all_tools
+from tools.vision.detect import get_model
 
 register_all_tools(mcp)
+
+
+# Request model for real-time detection
+class DetectRequest(BaseModel):
+    image_base64: str
+    confidence: float = 0.5
+    max_detections: int = 20
 
 
 @mcp.tool()
@@ -87,6 +101,72 @@ async def ping():
 
 # Mount MCP app
 app.mount("/mcp", mcp_app)
+
+
+# ============================================================
+# Real-time Detection Endpoint (bypasses MCP for speed)
+# ============================================================
+
+@app.post("/detect")
+async def realtime_detect(request: DetectRequest):
+    """
+    Fast real-time object detection endpoint.
+    Optimized for low latency - bypasses MCP protocol overhead.
+    """
+    try:
+        # Decode base64 image
+        image_data = base64.b64decode(request.image_base64)
+        image = Image.open(io.BytesIO(image_data))
+        
+        if image.mode != "RGB":
+            image = image.convert("RGB")
+        
+        # Run YOLO detection
+        model = get_model()
+        results = model(image, conf=request.confidence, verbose=False)
+        
+        detections = []
+        for result in results:
+            boxes = result.boxes
+            if boxes is None:
+                continue
+            
+            for i, box in enumerate(boxes):
+                if i >= request.max_detections:
+                    break
+                
+                xyxy = box.xyxy[0].tolist()
+                confidence = float(box.conf[0])
+                class_id = int(box.cls[0])
+                class_name = model.names[class_id]
+                
+                x1, y1, x2, y2 = xyxy
+                
+                detections.append({
+                    "id": i,
+                    "class": class_name,
+                    "confidence": round(confidence, 3),
+                    "bbox": {
+                        "x1": round(x1, 1),
+                        "y1": round(y1, 1),
+                        "x2": round(x2, 1),
+                        "y2": round(y2, 1),
+                    }
+                })
+        
+        return {
+            "success": True,
+            "count": len(detections),
+            "detections": detections
+        }
+        
+    except Exception as e:
+        return {
+            "success": False,
+            "error": str(e),
+            "detections": []
+        }
+
 
 # Run with: uvicorn server:app --host 0.0.0.0 --port 8000
 
