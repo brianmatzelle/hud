@@ -212,6 +212,14 @@ export async function POST(request: NextRequest) {
             if (hasToolUse) {
               const toolResults = [];
 
+              // Tools that require image input - inject the current frame's base64
+              const visionTools = [
+                "detect_objects",
+                "segment_object",
+                "track_objects",
+                "analyze_scene",
+              ];
+
               for (const block of currentContent) {
                 if (block && block.type === "tool_use" && block.id && block.name) {
                   sendEvent("tool_execution_start", {
@@ -220,11 +228,24 @@ export async function POST(request: NextRequest) {
                   });
 
                   try {
+                    let toolArgs = block.input as Record<string, unknown>;
+
+                    // Auto-inject image_base64 for vision tools if not provided
+                    if (
+                      visionTools.includes(block.name) &&
+                      imageBase64 &&
+                      !toolArgs.image_base64
+                    ) {
+                      toolArgs = { ...toolArgs, image_base64: imageBase64 };
+                      console.log(
+                        `Auto-injected image_base64 for tool: ${block.name}`
+                      );
+                    }
+
                     console.log(
                       `Calling MCP tool: ${block.name} with args:`,
-                      block.input
+                      Object.keys(toolArgs)
                     );
-                    const toolArgs = block.input as Record<string, unknown>;
                     const toolResult = await mcpClient.callTool(
                       block.name,
                       toolArgs
