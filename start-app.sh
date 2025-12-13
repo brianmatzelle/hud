@@ -53,3 +53,4 @@ echo ""
 # Attach to the session
 tmux attach -t $SESSION_NAME
 
+
